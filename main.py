@@ -16,16 +16,48 @@ EXCUSE = (
 )
 
 
+TERMINAL_PUNCTUATION = ".!?"
+
+
+def count_words(text: str) -> int:
+    """Count whitespace-separated words, ignoring runs of extra spaces."""
+    return len(text.split())
+
+
 def validate(text: str) -> tuple[int, int]:
-    """Return (character_count, word_count) after checking the rules."""
+    """Return (character_count, word_count) after checking the rules.
+
+    The bounty asks for one sentence, so besides the size limits this
+    also requires terminal punctuation and rejects a second sentence
+    hiding on the same line. Every error reports the actual value so
+    a failed run says exactly what to fix.
+    """
     if not text or "\n" in text or "\r" in text:
         raise ValueError("The excuse must be one non-empty line.")
     if not 1 <= len(text) <= 150:
-        raise ValueError("The excuse must contain 1-150 characters.")
-    words = text.split()
-    if len(words) > 20:
-        raise ValueError("The excuse must contain at most 20 words.")
-    return len(text), len(words)
+        raise ValueError(
+            f"The excuse must contain 1-150 characters, got {len(text)}."
+        )
+    words = count_words(text)
+    if words > 20:
+        raise ValueError(
+            f"The excuse must contain at most 20 words, got {words}."
+        )
+    if text[-1] not in TERMINAL_PUNCTUATION:
+        raise ValueError(
+            "The excuse must end with terminal punctuation (. ! or ?), "
+            f"got {text[-1]!r}."
+        )
+    # A terminal mark anywhere before the final character means this is
+    # really two sentences sharing a line, not the one sentence asked for.
+    inner = text[:-1]
+    stray = [mark for mark in TERMINAL_PUNCTUATION if mark in inner]
+    if stray:
+        raise ValueError(
+            "The excuse must be a single sentence; found "
+            f"{stray[0]!r} before the end of the line."
+        )
+    return len(text), words
 
 
 def main() -> None:
@@ -35,9 +67,14 @@ def main() -> None:
     output_path.write_text(EXCUSE + "\n", encoding="utf-8")
 
     # Read the file back so a successful run proves the exact entry landed.
+    # repr() in the error makes invisible differences (spaces, newlines)
+    # visible instead of leaving a bare "did not match" to guess from.
     written = output_path.read_text(encoding="utf-8").rstrip("\n")
     if written != EXCUSE:
-        raise RuntimeError("The written excuse did not match the original.")
+        raise RuntimeError(
+            "The written excuse did not match the original: "
+            f"expected {EXCUSE!r}, found {written!r}."
+        )
 
     print(EXCUSE)
     print(f"Characters: {characters}")

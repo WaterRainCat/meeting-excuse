@@ -20,7 +20,7 @@ By default, the program validates the sentence and writes it to `/output/entry.t
 OUTPUT_PATH=/tmp/entry.txt python3 main.py
 ```
 
-The program checks that the entry is a single line, contains 1–150 characters, and uses no more than 20 words. It then reads the output back and prints the sentence with its character and word counts.
+Before writing, the program validates the entry: it must be a single non-empty line of 1–150 characters and at most 20 words, end with terminal punctuation (`.`, `!`, or `?`), and contain no second sentence hiding on the same line. If a check fails, the error reports the actual character or word count so the fix is obvious. It then reads the output back to prove the exact sentence landed, and prints the sentence with its character and word counts.
 
 ## License
 
